@@ -64,7 +64,7 @@
 
 ### 5. mining_sites
 
-**Purpose:** Stores the names and location descriptions of mining sites where equipment may be located or assigned.
+**Purpose:** Stores the mining locations where equipment is assigned or operated.
 
 | Field Name | Data Type | Key | Description |
 |---|---|---|---|
@@ -74,7 +74,7 @@
 | site_status | VARCHAR(20) | | Status of the site (Active or Inactive) |
 | created_at | TIMESTAMP | | Date and time the site record was created |
 
-**Constraints/notes:** `site_status` is intended to allow `Active` or `Inactive`. A site may have multiple equipment items and assignment records.
+**Constraints/notes:** `site_status` field will allow only Active or Inactive.
 
 ### 6. equipment
 
@@ -98,7 +98,7 @@
 
 ### 7. equipment_assignments
 
-**Purpose:** Records equipment assignments, destinations, responsible users, and assignment history.
+**Purpose:** Records equipment assignments and preserves the history of who was responsible for equipment and where it was assigned.
 
 | Field Name | Data Type | Key | Description |
 |---|---|---|---|
@@ -111,7 +111,9 @@
 | returned_at | TIMESTAMP | | Date and time the assignment ended; NULL while active |
 | notes | TEXT | | Additional assignment information or notes |
 
-**Constraints/notes:** `assigned_by` and `assigned_to_user_id` are separate user references and may refer to different users. `returned_at` is NULL for an active assignment or should be equal to/later than `assigned_at`. The system should maintain the equipment's current site and status together with assignment history in a transaction.
+**Constraints/notes:** The `returned_at` field must be `NULL` while the assignment is active or contain a timestamp that is equal to or later than `assigned_at`.
+
+This design assumes the responsible person has a system account. If the project later needs to manage operators who do not log in, a separate employee table can be added.
 
 ### 8. maintenance_types
 
@@ -164,7 +166,7 @@
 
 ### 11. inspection_records
 
-**Purpose:** Stores inspection dates, findings, equipment condition, and recommendations.
+**Purpose:** Stores inspection results to monitor equipment condition and identify maintenance needs.
 
 | Field Name | Data Type | Key | Description |
 |---|---|---|---|
@@ -178,11 +180,13 @@
 | result_status | VARCHAR(30) | | Overall inspection result |
 | created_at | TIMESTAMP | | Date and time the inspection record was created |
 
-**Constraints/notes:** Planned condition values: `Good`, `Fair`, and `Poor`. Planned result values: `Passed`, `Failed`, and `Requires Maintenance`. Inspection results inform maintenance decisions but do not automatically certify equipment as safe to operate.
+**Constraints/notes:** Condition values will include Good, Fair, and Poor. Result values will include Passed, Failed, and Requires Maintenance.
+
+Inspection results will help inform maintenance decisions, but the system will not automatically certify that equipment is safe to operate. Such decisions remain subject to appropriate mining safety procedures.
 
 ### 12. activity_logs
 
-**Purpose:** Records important user actions for accountability and auditing.
+**Purpose:** Records important system actions to support accountability and auditing.
 
 | Field Name | Data Type | Key | Description |
 |---|---|---|---|
@@ -194,4 +198,4 @@
 | details | TEXT | | Additional information about the action |
 | created_at | TIMESTAMP | | Date and time the action was recorded |
 
-**Constraints/notes:** `entity_type` and `entity_id` together identify the affected record. Because `entity_id` may refer to records in different tables, it is not a conventional foreign key. The application should validate references and protect audit records from unauthorized alteration or deletion.
+**Constraints/notes:** The combination of `entity_type` and `entity_id` identifies the affected record across different entity types. Since this is a polymorphic reference, the database cannot enforce a conventional foreign key from `entity_id` to all possible tables. The application must validate the reference, and audit records should be protected from unauthorized alteration or deletion.
