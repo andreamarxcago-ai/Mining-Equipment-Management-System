@@ -57,9 +57,12 @@ export class ActivityLogsService {
     entityType: string,
     entityId: number,
     details?: string,
+    tx?: Prisma.TransactionClient,
   ) {
     try {
-      return await this.prisma.activityLog.create({
+      const database = tx ?? this.prisma;
+
+      return await database.activityLog.create({
         data: {
           userId,
           action,

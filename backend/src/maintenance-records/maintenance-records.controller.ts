@@ -50,13 +50,24 @@ export class MaintenanceRecordsController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateMaintenanceRecordDto,
+    @Req() req: Request & { user: { userId: number } },
   ) {
-    return this.maintenanceRecordsService.update(id, dto);
+    return this.maintenanceRecordsService.update(
+      id,
+      dto,
+      req.user.userId,
+    );
   }
 
   @Delete(':id')
   @Roles('Admin')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.maintenanceRecordsService.remove(id);
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request & { user: { userId: number } },
+  ) {
+    return this.maintenanceRecordsService.remove(
+      id,
+      req.user.userId,
+    );
   }
 }

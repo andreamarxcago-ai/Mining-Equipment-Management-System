@@ -6,12 +6,16 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { CreateMaintenanceRecordDto } from './dto/create-maintenance-record.dto';
 import { UpdateMaintenanceRecordDto } from './dto/update-maintenance-record.dto';
 
 @Injectable()
 export class MaintenanceRecordsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly activityLogsService: ActivityLogsService,
+  ) {}
 
   async findAll() {
     return this.prisma.maintenanceRecord.findMany({
@@ -111,6 +115,15 @@ export class MaintenanceRecordsService {
           });
         }
 
+        await this.activityLogsService.create(
+          performedBy,
+          'CREATE',
+          'Maintenance Record',
+          record.maintenanceId,
+          `Created maintenance record ${record.maintenanceId}.`,
+          tx,
+        );
+
         return tx.maintenanceRecord.findUnique({
           where: { maintenanceId: record.maintenanceId },
           include: {
@@ -141,7 +154,11 @@ export class MaintenanceRecordsService {
     }
   }
 
-  async update(id: number, dto: UpdateMaintenanceRecordDto) {
+  async update(
+    id: number,
+    dto: UpdateMaintenanceRecordDto,
+    updatedBy: number,
+  ) {
     const existingRecord = await this.findOne(id);
 
     if (
@@ -189,6 +206,15 @@ export class MaintenanceRecordsService {
           });
         }
 
+        await this.activityLogsService.create(
+          updatedBy,
+          'UPDATE',
+          'Maintenance Record',
+          updatedRecord.maintenanceId,
+          `Updated maintenance record ${updatedRecord.maintenanceId}.`,
+          tx,
+        );
+
         return tx.maintenanceRecord.findUnique({
           where: { maintenanceId: updatedRecord.maintenanceId },
           include: {
@@ -219,11 +245,24 @@ export class MaintenanceRecordsService {
     }
   }
 
-  async remove(id: number) {
+  async remove(id: number, deletedBy: number) {
     await this.findOne(id);
 
-    return this.prisma.maintenanceRecord.delete({
-      where: { maintenanceId: id },
+    return this.prisma.$transaction(async (tx) => {
+      const deletedRecord = await tx.maintenanceRecord.delete({
+        where: { maintenanceId: id },
+      });
+
+      await this.activityLogsService.create(
+        deletedBy,
+        'DELETE',
+        'Maintenance Record',
+        deletedRecord.maintenanceId,
+        `Deleted maintenance record ${deletedRecord.maintenanceId}.`,
+        tx,
+      );
+
+      return deletedRecord;
     });
   }
 }

@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   MaxLength,
+  IsIn,
 } from 'class-validator';
 
 export class CreateMiningSiteDto {
@@ -18,6 +19,6 @@ export class CreateMiningSiteDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(20)
+  @IsIn(['Active', 'Inactive'])
   siteStatus: string;
 }

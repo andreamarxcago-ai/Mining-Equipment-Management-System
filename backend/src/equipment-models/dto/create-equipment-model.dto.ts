@@ -1,3 +1,4 @@
+
 import {
   IsString,
   IsNotEmpty,
@@ -17,7 +18,7 @@ export class CreateEquipmentModelDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(80)
   manufacturer: string;
 
   @IsOptional()

@@ -2,6 +2,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InspectionRecordsService } from './inspection-records.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
 describe('InspectionRecordsService', () => {
   let service: InspectionRecordsService;
@@ -13,6 +14,12 @@ describe('InspectionRecordsService', () => {
         {
           provide: PrismaService,
           useValue: {},
+        },
+        {
+          provide: ActivityLogsService,
+          useValue: {
+            create: jest.fn(),
+          },
         },
       ],
     }).compile();

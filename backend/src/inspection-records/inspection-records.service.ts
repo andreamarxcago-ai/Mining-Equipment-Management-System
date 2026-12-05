@@ -1,15 +1,20 @@
+
 import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { CreateInspectionRecordDto } from './dto/create-inspection-record.dto';
 import { UpdateInspectionRecordDto } from './dto/update-inspection-record.dto';
 
 @Injectable()
 export class InspectionRecordsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly activityLogsService: ActivityLogsService,
+  ) {}
 
   async findAll() {
     return this.prisma.inspectionRecord.findMany({
@@ -53,26 +58,39 @@ export class InspectionRecordsService {
 
   async create(dto: CreateInspectionRecordDto, inspectedBy: number) {
     try {
-      return await this.prisma.inspectionRecord.create({
-        data: {
-          equipmentId: dto.equipmentId,
-          inspectedBy,
-          inspectionDate: new Date(dto.inspectionDate),
-          conditionStatus: dto.conditionStatus,
-          findings: dto.findings,
-          recommendations: dto.recommendations,
-          resultStatus: dto.resultStatus,
-        },
-        include: {
-          equipment: true,
-          inspectedByUser: {
-            select: {
-              userId: true,
-              fullName: true,
-              email: true,
+      return await this.prisma.$transaction(async (tx) => {
+        const inspection = await tx.inspectionRecord.create({
+          data: {
+            equipmentId: dto.equipmentId,
+            inspectedBy,
+            inspectionDate: new Date(dto.inspectionDate),
+            conditionStatus: dto.conditionStatus,
+            findings: dto.findings,
+            recommendations: dto.recommendations,
+            resultStatus: dto.resultStatus,
+          },
+          include: {
+            equipment: true,
+            inspectedByUser: {
+              select: {
+                userId: true,
+                fullName: true,
+                email: true,
+              },
             },
           },
-        },
+        });
+
+        await this.activityLogsService.create(
+          inspectedBy,
+          'CREATE',
+          'Inspection',
+          inspection.inspectionId,
+          `Recorded inspection for ${inspection.equipment.assetCode}.`,
+          tx,
+        );
+
+        return inspection;
       });
     } catch (error) {
       if (
