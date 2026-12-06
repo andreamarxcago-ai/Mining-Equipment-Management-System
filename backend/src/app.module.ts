@@ -14,6 +14,7 @@ import { MaintenanceTypesModule } from './maintenance-types/maintenance-types.mo
 import { MaintenanceRecordsModule } from './maintenance-records/maintenance-records.module';
 import { MaintenanceSchedulesModule } from './maintenance-schedules/maintenance-schedules.module';
 import { UsersModule } from './users/users.module';
+import { RolesModule } from './roles/roles.module';
 import { InspectionRecordsModule } from './inspection-records/inspection-records.module';
 import { ActivityLogsModule } from './activity-logs/activity-logs.module';
 
@@ -31,6 +32,7 @@ import { ActivityLogsModule } from './activity-logs/activity-logs.module';
     MaintenanceRecordsModule,
     MaintenanceSchedulesModule,
     UsersModule,
+    RolesModule,
     InspectionRecordsModule,
     ActivityLogsModule,
   ],
