@@ -1,10 +1,10 @@
-
 import { CreateEquipmentDto } from './dto/create-equipment.dto';
 import { UpdateEquipmentDto } from './dto/update-equipment.dto';
 import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,12 +19,19 @@ export class EquipmentService {
 
   private handlePrismaError(error: unknown): never {
     if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
+      error instanceof Prisma.PrismaClientKnownRequestError
     ) {
-      throw new ConflictException(
-        'Asset code or serial number already exists.',
-      );
+      if (error.code === 'P2002') {
+        throw new ConflictException(
+          'Asset code or serial number already exists.',
+        );
+      }
+
+      if (error.code === 'P2003') {
+        throw new BadRequestException(
+          'Invalid model ID or site ID. Please provide existing records.',
+        );
+      }
     }
 
     throw error;

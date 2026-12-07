@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { EquipmentService } from './equipment.service';
 import { PrismaModule } from '../prisma/prisma.module';

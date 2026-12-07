@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 
 import { EquipmentAssignmentsService } from './equipment-assignments.service';

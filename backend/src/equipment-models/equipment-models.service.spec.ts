@@ -1,4 +1,3 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { EquipmentModelsService } from './equipment-models.service';
 import { PrismaService } from '../prisma/prisma.service';

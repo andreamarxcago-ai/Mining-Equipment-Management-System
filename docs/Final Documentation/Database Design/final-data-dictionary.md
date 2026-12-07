@@ -2,200 +2,248 @@
 
 ## Data Dictionary
 
-**Notation:** PK = primary key, FK = foreign key, UQ = unique. Identifier columns use `INTEGER GENERATED ALWAYS AS IDENTITY`. Timestamp fields intended to be automatically populated use `DEFAULT CURRENT_TIMESTAMP`.
+**Notation:** PK = Primary Key, FK = Foreign Key, UQ = Unique, NULL = Optional value.
 
-### 1. users
+**General Database Information:**
+- Database Management System: PostgreSQL
+- Total application tables: 12
+- Primary key constraints: 12
+- Foreign key constraints: 18
+- Custom CHECK constraints: 10
+- Additional unique indexes: 5
+- Identifier columns use automatically generated integer values.
+- Timestamp fields generally use `TIMESTAMP(6)` and are automatically populated where configured.
 
-**Purpose:** Stores system user accounts, password hashes, and account status.
+---
 
-| Field Name | Data Type | Key | Description |
+## 1. Users (`users`)
+
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| user_id | INTEGER | PK | Unique identifier for each user |
-| full_name | VARCHAR(120) | | Full name of the user |
-| email | VARCHAR(150) | UQ | Email address used for login |
-| password_hash | VARCHAR(250) | | Hashed password; never store plain-text passwords |
-| is_active | BOOLEAN | | Whether the user account is active |
-| created_at | TIMESTAMP | | Date and time the account was created |
-| updated_at | TIMESTAMP | | Date and time the account was last updated |
-| role_id | INTEGER | FK | References `roles.role_id`; role assigned to the user |
+| user_id | INTEGER | PK | Unique identifier of the user |
+| full_name | VARCHAR(120) | NOT NULL | Full name of the user |
+| email | VARCHAR(150) | UQ, NOT NULL | User's email address |
+| password_hash | VARCHAR(250) | NOT NULL | Hashed user password |
+| is_active | BOOLEAN | NOT NULL, DEFAULT TRUE | Indicates whether the account is active |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the account was created |
+| updated_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the account was last updated |
+| role_id | INTEGER | FK, NOT NULL | References `roles.role_id` |
 
-**Constraints/notes:** Email should be unique. `role_id` is a foreign key (the ERD uses a role reference rather than storing the role name directly in `users`). The project identifies Admin, Maintenance Staff, and Equipment Manager as the planned roles. `updated_at` should be updated by the application or a database trigger whenever the user record changes.
+**Notes:**
+- Each user is assigned a role.
+- Email addresses must be unique.
+- The `updated_at` field is automatically updated through Prisma when the user record is modified.
+- Passwords are stored as hashed values, not plain text.
 
-### 2. roles
+## 2. Roles (`roles`)
 
-**Purpose:** Stores available system roles and their descriptions.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| role_id | INTEGER | PK | Unique identifier for each role |
-| role_name | VARCHAR(100) | UQ | Name of the system role |
-| description | TEXT | | Description of the role and its permissions |
-| created_at | TIMESTAMP | | Date and time the role was created |
+| role_id | INTEGER | PK | Unique identifier of the role |
+| role_name | VARCHAR(100) | NOT NULL, CHECK | Name of the assigned role |
+| description | TEXT | NULL | Description of the role |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the role was created |
 
-**Constraints/notes:** Role names should be unique. Planned role names include Admin, Maintenance Staff, and Equipment Manager.
+**Notes:**
+- Roles define the access permissions of users.
+- The database has a CHECK constraint for `role_name`.
+- `role_name` does not have a UNIQUE constraint in the current database schema.
+- Application roles include Admin, Maintenance Staff, and Equipment Manager.
 
-### 3. equipment_categories
+## 3. Equipment Categories (`equipment_categories`)
 
-**Purpose:** Classifies mining equipment into groups, such as excavators, bulldozers, dump trucks, and drilling machines.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| category_id | INTEGER | PK | Unique identifier for each category |
-| category_name | VARCHAR(100) | UQ | Name of the equipment category |
-| description | TEXT | | Explanation or details of the category |
-| created_at | TIMESTAMP | | Date and time the category was created |
+| category_id | INTEGER | PK | Unique identifier of the category |
+| category_name | VARCHAR(100) | UQ, NOT NULL | Name of the equipment category |
+| description | TEXT | NULL | Description of the category |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the category was created |
 
-**Constraints/notes:** Category names should be unique.
+**Notes:**
+- Each equipment category has a unique category name.
+- One category can have multiple equipment models.
 
-### 4. equipment_models
+## 4. Equipment Models (`equipment_models`)
 
-**Purpose:** Stores equipment model and manufacturer information associated with an equipment category.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| model_id | INTEGER | PK | Unique identifier for each equipment model |
-| category_id | INTEGER | FK | References `equipment_categories.category_id` |
-| model_name | VARCHAR(100) | | Name or designation of the equipment model |
-| manufacturer | VARCHAR(80) | | Manufacturer of the model |
-| description | TEXT | | Additional model information |
-| created_at | TIMESTAMP | | Date and time the model record was created |
+| model_id | INTEGER | PK | Unique identifier of the equipment model |
+| category_id | INTEGER | FK, NOT NULL | References `equipment_categories.category_id` |
+| model_name | VARCHAR(100) | NOT NULL | Name of the equipment model |
+| manufacturer | VARCHAR(80) | NOT NULL | Manufacturer of the equipment model |
+| description | TEXT | NULL | Description of the model |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the model was created |
 
-**Constraints/notes:** Each model belongs to a category. A category may have multiple models.
+**Notes:**
+- Each equipment model belongs to one equipment category.
+- A category can have multiple equipment models.
+- A composite UNIQUE constraint prevents duplicate combinations of `category_id`, `model_name`, and `manufacturer`.
 
-### 5. mining_sites
+## 5. Mining Sites (`mining_sites`)
 
-**Purpose:** Stores the mining locations where equipment is assigned or operated.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| site_id | INTEGER | PK | Unique identifier for each mining site |
-| site_name | VARCHAR(150) | | Name of the mining site |
-| location_description | TEXT | | Geographic or operational description of the site's location |
-| site_status | VARCHAR(20) | | Status of the site (Active or Inactive) |
-| created_at | TIMESTAMP | | Date and time the site record was created |
+| site_id | INTEGER | PK | Unique identifier of the mining site |
+| site_name | VARCHAR(150) | NOT NULL | Name of the mining site |
+| location_description | TEXT | NULL | Description of the site's location |
+| site_status | VARCHAR(20) | NOT NULL, CHECK | Current status of the mining site |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the site was created |
 
-**Constraints/notes:** `site_status` field will allow only Active or Inactive.
+**Notes:**
+- Mining sites represent the locations where equipment may be assigned.
+- The `site_status` field is restricted by a CHECK constraint.
+- Site names are not unique in the current database schema.
 
-### 6. equipment
+## 6. Equipment (`equipment`)
 
-**Purpose:** Stores equipment identification, specifications, current site, condition, and operational status for each registered equipment item.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| equipment_id | INTEGER | PK | Unique identifier for each equipment item |
-| asset_code | VARCHAR(50) | UQ | Unique internal equipment identification code |
-| equipment_name | VARCHAR(150) | | Name or designation of the equipment |
-| model_id | INTEGER | FK | References `equipment_models.model_id` |
-| site_id | INTEGER | FK | References `mining_sites.site_id`; current site of the equipment |
-| serial_number | VARCHAR(100) | UQ | Manufacturer serial number, when available |
-| purchase_date | DATE | | Date the equipment was purchased |
-| operational_status | VARCHAR(30) | | Current operational status |
-| condition_status | VARCHAR(30) | | Current physical condition |
-| created_at | TIMESTAMP | | Date and time the equipment record was created |
-| updated_at | TIMESTAMP | | Date and time the equipment record was last updated |
+| equipment_id | INTEGER | PK | Unique identifier of the equipment |
+| asset_code | VARCHAR(50) | UQ, NOT NULL | Unique asset code of the equipment |
+| equipment_name | VARCHAR(150) | NOT NULL | Name of the equipment |
+| model_id | INTEGER | FK, NOT NULL | References `equipment_models.model_id` |
+| site_id | INTEGER | FK, NOT NULL | References `mining_sites.site_id` |
+| serial_number | VARCHAR(100) | UQ, NULL | Unique serial number of the equipment |
+| purchase_date | DATE | NULL | Date the equipment was purchased |
+| operational_status | VARCHAR(30) | NOT NULL, CHECK | Current operational status |
+| condition_status | VARCHAR(30) | NOT NULL, CHECK | Physical condition of the equipment |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the equipment record was created |
+| updated_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the equipment record was last updated |
 
-**Constraints/notes:** `asset_code` should be unique. Serial number is unique when provided; it may be NULL if unknown. Planned operational statuses: `Available`, `In Use`, `Under Maintenance`, and `Out of Service`. Planned condition statuses: `Good`, `Fair`, and `Poor`. `site_id` and status represent current state; assignment history is stored in `equipment_assignments`. Equipment also belongs to a category through its model's `category_id`.
+**Notes:**
+- Each equipment record is connected to one equipment model and one mining site.
+- Asset codes must be unique.
+- Serial numbers must be unique when provided. The field allows NULL values.
+- Operational status and condition status are restricted by CHECK constraints.
+- The `updated_at` field is automatically updated through Prisma when the equipment record is modified.
 
-### 7. equipment_assignments
+## 7. Equipment Assignments (`equipment_assignments`)
 
-**Purpose:** Records equipment assignments and preserves the history of who was responsible for equipment and where it was assigned.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| assignment_id | INTEGER | PK | Unique identifier for each assignment |
-| equipment_id | INTEGER | FK | References `equipment.equipment_id` |
-| site_id | INTEGER | FK | References `mining_sites.site_id`; site where equipment is assigned |
-| assigned_by | INTEGER | FK | References `users.user_id`; user who created the assignment |
-| assigned_to_user_id | INTEGER | FK | References `users.user_id`; user responsible for the equipment |
-| assigned_at | TIMESTAMP | | Date and time the assignment began |
-| returned_at | TIMESTAMP | | Date and time the assignment ended; NULL while active |
-| notes | TEXT | | Additional assignment information or notes |
+| assignment_id | INTEGER | PK | Unique identifier of the assignment |
+| equipment_id | INTEGER | FK, NOT NULL | References `equipment.equipment_id` |
+| site_id | INTEGER | FK, NOT NULL | References `mining_sites.site_id` |
+| assigned_by | INTEGER | FK, NOT NULL | References `users.user_id` |
+| assigned_to_user_id | INTEGER | FK, NOT NULL | References `users.user_id` |
+| assigned_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the equipment was assigned |
+| returned_at | TIMESTAMP(6) | NULL, CHECK | Date and time the equipment was returned |
+| notes | TEXT | NULL | Additional assignment information |
 
-**Constraints/notes:** The `returned_at` field must be `NULL` while the assignment is active or contain a timestamp that is equal to or later than `assigned_at`.
+**Notes:**
+- Each assignment connects equipment, a mining site, the assigning user, and the responsible user.
+- `assigned_by` identifies the user who created the assignment.
+- `assigned_to_user_id` identifies the user responsible for the equipment.
+- `returned_at` may remain NULL while the assignment is active.
+- A CHECK constraint validates the return date against the assignment date.
 
-This design assumes the responsible person has a system account. If the project later needs to manage operators who do not log in, a separate employee table can be added.
+## 8. Maintenance Types (`maintenance_types`)
 
-### 8. maintenance_types
-
-**Purpose:** Stores the available types of maintenance activities.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| maintenance_type_id | INTEGER | PK | Unique identifier for each maintenance type |
-| type_name | VARCHAR(100) | UQ | Name of the maintenance type |
-| description | TEXT | | Description of the maintenance type |
-| created_at | TIMESTAMP | | Date and time the maintenance type was created |
+| maintenance_type_id | INTEGER | PK | Unique identifier of the maintenance type |
+| type_name | VARCHAR(100) | NOT NULL | Name of the maintenance type |
+| description | TEXT | NULL | Description of the maintenance type |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the maintenance type was created |
 
-**Constraints/notes:** Type names should be unique. Planned maintenance types include `Preventive` and `Corrective`.
+**Notes:**
+- Maintenance types classify the maintenance activities performed on equipment.
+- `type_name` does not have a UNIQUE constraint in the current database schema.
 
-### 9. maintenance_records
+## 9. Maintenance Records (`maintenance_records`)
 
-**Purpose:** Stores details of actual maintenance activities performed on equipment.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| maintenance_id | INTEGER | PK | Unique identifier for each maintenance record |
-| equipment_id | INTEGER | FK | References `equipment.equipment_id` |
-| performed_by | INTEGER | FK | References `users.user_id`; user/staff member who performed the maintenance |
-| schedule_id | INTEGER | FK | References `maintenance_schedules.schedule_id`; optional link to a planned schedule |
-| maintenance_type_id | INTEGER | FK | References `maintenance_types.maintenance_type_id` |
-| description | TEXT | | Description of the maintenance work performed |
-| maintenance_date | DATE | | Date the maintenance work took place |
-| cost | DECIMAL(12,2) | | Cost of the maintenance, if known |
-| status | VARCHAR(30) | | Status of the maintenance activity |
-| created_at | TIMESTAMP | | Date and time the maintenance record was created |
+| maintenance_id | INTEGER | PK | Unique identifier of the maintenance record |
+| equipment_id | INTEGER | FK, NOT NULL | References `equipment.equipment_id` |
+| performed_by | INTEGER | FK, NOT NULL | References `users.user_id` |
+| schedule_id | INTEGER | FK, NULL | References `maintenance_schedules.schedule_id` |
+| maintenance_type_id | INTEGER | FK, NOT NULL | References `maintenance_types.maintenance_type_id` |
+| description | TEXT | NULL | Details of the maintenance activity |
+| maintenance_date | DATE | NOT NULL | Date the maintenance was performed |
+| cost | DECIMAL(12,2) | NOT NULL, CHECK | Total cost of the maintenance |
+| status | VARCHAR(30) | NOT NULL, CHECK | Current status of the maintenance record |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the record was created |
 
-**Constraints/notes:** `schedule_id` may be NULL for unscheduled maintenance. Planned maintenance status values: `In Progress`, `Completed`, or `Cancelled` as described in the reference data dictionary. Cost must be non-negative when provided. Maintenance type is linked by `maintenance_type_id` (not stored as a free-text type field in the ERD).
+**Notes:**
+- Each maintenance record is connected to equipment, a maintenance type, and the user who performed the maintenance.
+- `schedule_id` is optional for maintenance activities that are not associated with a schedule.
+- The cost must be non-negative and supports two decimal places.
+- The status field is restricted by a CHECK constraint.
 
-### 10. maintenance_schedules
+## 10. Maintenance Schedules (`maintenance_schedules`)
 
-**Purpose:** Stores planned maintenance activities and scheduled service dates.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| schedule_id | INTEGER | PK | Unique identifier for each maintenance schedule |
-| equipment_id | INTEGER | FK | References `equipment.equipment_id` |
-| maintenance_type_id | INTEGER | FK | References `maintenance_types.maintenance_type_id` |
-| schedule_date | DATE | | Planned maintenance date |
-| description | TEXT | | Description of the planned service |
-| status | VARCHAR(30) | | Status of the maintenance schedule |
-| created_by | INTEGER | FK | References `users.user_id`; user who created the schedule |
-| created_at | TIMESTAMP | | Date and time the schedule was created |
+| schedule_id | INTEGER | PK | Unique identifier of the maintenance schedule |
+| equipment_id | INTEGER | FK, NOT NULL | References `equipment.equipment_id` |
+| maintenance_type_id | INTEGER | FK, NOT NULL | References `maintenance_types.maintenance_type_id` |
+| schedule_date | DATE | NOT NULL | Planned date of maintenance |
+| description | TEXT | NULL | Details of the scheduled maintenance |
+| status | VARCHAR(30) | NOT NULL, CHECK | Current status of the schedule |
+| created_by | INTEGER | FK, NOT NULL | References `users.user_id` |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the schedule was created |
 
-**Constraints/notes:** Planned schedule statuses: `Scheduled`, `Completed`, and `Cancelled`. Planned maintenance types are `Preventive` or `Corrective`. When scheduled maintenance is performed, the actual work is recorded in `maintenance_records` with its `schedule_id`, and the schedule status is updated to `Completed`.
+**Notes:**
+- Each schedule is associated with one equipment item and one maintenance type.
+- `created_by` identifies the user who created the schedule.
+- The status field is restricted by a CHECK constraint.
+- A maintenance record may reference a schedule when the scheduled maintenance is performed.
 
-### 11. inspection_records
+## 11. Inspection Records (`inspection_records`)
 
-**Purpose:** Stores inspection results to monitor equipment condition and identify maintenance needs.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| inspection_id | INTEGER | PK | Unique identifier for each inspection record |
-| equipment_id | INTEGER | FK | References `equipment.equipment_id` |
-| inspected_by | INTEGER | FK | References `users.user_id`; user who performed the inspection |
-| inspection_date | DATE | | Date the inspection was conducted |
-| condition_status | VARCHAR(30) | | Condition observed during inspection |
-| findings | TEXT | | Problems, observations, or findings identified |
-| recommendations | TEXT | | Recommended corrective actions or follow-up |
-| result_status | VARCHAR(30) | | Overall inspection result |
-| created_at | TIMESTAMP | | Date and time the inspection record was created |
+| inspection_id | INTEGER | PK | Unique identifier of the inspection record |
+| equipment_id | INTEGER | FK, NOT NULL | References `equipment.equipment_id` |
+| inspected_by | INTEGER | FK, NOT NULL | References `users.user_id` |
+| inspection_date | DATE | NOT NULL | Date the inspection was conducted |
+| condition_status | VARCHAR(30) | NOT NULL, CHECK | Physical condition of the equipment |
+| findings | TEXT | NULL | Findings recorded during inspection |
+| recommendations | TEXT | NULL | Recommended actions based on the inspection |
+| result_status | VARCHAR(30) | NOT NULL, CHECK | Result of the inspection |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the inspection record was created |
 
-**Constraints/notes:** Condition values will include Good, Fair, and Poor. Result values will include Passed, Failed, and Requires Maintenance.
+**Notes:**
+- Each inspection record is associated with one equipment item and one inspecting user.
+- The condition and result status fields are restricted by CHECK constraints.
+- Findings and recommendations are optional.
 
-Inspection results will help inform maintenance decisions, but the system will not automatically certify that equipment is safe to operate. Such decisions remain subject to appropriate mining safety procedures.
+## 12. Activity Logs (`activity_logs`)
 
-### 12. activity_logs
-
-**Purpose:** Records important system actions to support accountability and auditing.
-
-| Field Name | Data Type | Key | Description |
+| Column | Data Type | Constraint | Description |
 |---|---|---|---|
-| log_id | INTEGER | PK | Unique identifier for each activity log entry |
-| user_id | INTEGER | FK | References `users.user_id`; user who performed the action |
-| action | VARCHAR(100) | | Type of action performed |
-| entity_type | VARCHAR(80) | | Type of record affected (e.g., equipment, maintenance) |
-| entity_id | INTEGER | | ID of the affected record; generic/polymorphic reference |
-| details | TEXT | | Additional information about the action |
-| created_at | TIMESTAMP | | Date and time the action was recorded |
+| log_id | INTEGER | PK | Unique identifier of the activity log |
+| user_id | INTEGER | FK, NOT NULL | References `users.user_id` |
+| action | VARCHAR(100) | NOT NULL | Type of action performed |
+| entity_type | VARCHAR(80) | NOT NULL | Type of record affected |
+| entity_id | INTEGER | NOT NULL | Identifier of the affected record |
+| details | TEXT | NULL | Additional information about the activity |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Date and time the activity was recorded |
 
-**Constraints/notes:** The combination of `entity_type` and `entity_id` identifies the affected record across different entity types. Since this is a polymorphic reference, the database cannot enforce a conventional foreign key from `entity_id` to all possible tables. The application must validate the reference, and audit records should be protected from unauthorized alteration or deletion.
+**Notes:**
+- Activity logs record important actions performed by system users.
+- `entity_type` and `entity_id` identify the affected record.
+- `entity_id` is not a conventional foreign key because it may refer to records from different tables.
+- Each activity log is associated with the user who performed the action.
+
+---
+
+## Database Constraint Summary
+
+| Constraint Type | Count | Description |
+|---|---:|---|
+| Primary Keys | 12 | One primary key for each application table |
+| Foreign Keys | 18 | Relationships between application tables |
+| Custom CHECK Constraints | 10 | Validation rules for selected columns |
+| Additional Unique Indexes | 5 | Unique values and combinations aside from primary keys |
+
+**Additional Unique Indexes:**
+
+1. `users.email`
+2. `equipment.asset_code`
+3. `equipment.serial_number`
+4. `equipment_categories.category_name`
+5. `equipment_models(category_id, model_name, manufacturer)`
+
+**Note:** PostgreSQL also creates internal NOT NULL constraints, which are not included in the count of the 10 custom CHECK constraints. The Prisma migration table, `_prisma_migrations`, is excluded from the 12 application tables.

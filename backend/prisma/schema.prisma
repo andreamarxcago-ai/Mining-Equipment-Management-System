@@ -61,6 +61,7 @@ model EquipmentModel {
   category  EquipmentCategory @relation(fields: [categoryId], references: [categoryId])
   equipment Equipment[]
 
+  @@unique([categoryId, modelName, manufacturer])
   @@map("equipment_models")
 }
 

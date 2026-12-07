@@ -1,4 +1,3 @@
-
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateMiningSiteDto } from './create-mining-site.dto';
 

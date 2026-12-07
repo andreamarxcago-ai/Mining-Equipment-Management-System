@@ -1,4 +1,3 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { InspectionRecordsController } from './inspection-records.controller';
 import { InspectionRecordsService } from './inspection-records.service';

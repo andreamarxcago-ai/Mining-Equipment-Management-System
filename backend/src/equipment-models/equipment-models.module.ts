@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { EquipmentModelsService } from './equipment-models.service';
 import { EquipmentModelsController } from './equipment-models.controller';

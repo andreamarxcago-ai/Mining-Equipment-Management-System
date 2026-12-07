@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { ActivityLogsService } from './activity-logs.service';
 import { ActivityLogsController } from './activity-logs.controller';

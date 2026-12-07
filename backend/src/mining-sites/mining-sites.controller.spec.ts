@@ -1,4 +1,3 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { MiningSitesController } from './mining-sites.controller';
 import { MiningSitesService } from './mining-sites.service';

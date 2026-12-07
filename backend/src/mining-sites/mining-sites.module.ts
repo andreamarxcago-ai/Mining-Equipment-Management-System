@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { MiningSitesService } from './mining-sites.service';
 import { MiningSitesController } from './mining-sites.controller';
