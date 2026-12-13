@@ -646,15 +646,25 @@ SELECT
     (SELECT COUNT(*) FROM public.inspection_records) AS inspections,
     (SELECT COUNT(*) FROM public.activity_logs) AS activity_logs;
 
-select *
-from users
+-- =====================================================
+-- SECTION 9: ADDITIONAL DATABASE VERIFICATION
+-- =====================================================
+
+-- This section contains additional SQL queries performed 
+-- to verify user accounts and password hashes
 
 -- System Administrator
+-- PURPOSE: To check the Admin account details, including its
+-- user ID, email, password hash, and account status.
+-- This helps verify the account before updating its password hash.
 SELECT user_id, full_name, email, password_hash, is_active
 FROM users
 WHERE email = 'admin@mems.test';
 
 -- Update the Admin password hash
+-- PURPOSE: To replace the temporary Admin password hash with
+-- a valid bcrypt password hash so the Admin account
+-- can successfully authenticate through the login API.
 UPDATE users
 SET password_hash = '$2b$10$NZ/4cuYtiDGMuCb0koVb/uVidx8n8Aruy14eQ2OMj9HM9mgO56JDK',
     updated_at = CURRENT_TIMESTAMP
@@ -662,6 +672,9 @@ WHERE email = 'admin@mems.test'
 RETURNING user_id, full_name, email, is_active;
 
 -- Equipement Manager
+-- PURPOSE: To verify the Equipment Manager account and update
+-- its password hash with a valid bcrypt hash for
+-- authentication testing.
 SELECT user_id, full_name, email, password_hash, is_active
 FROM users
 WHERE email = 'manager@mems.test';
@@ -674,44 +687,16 @@ WHERE email = 'manager@mems.test'
 RETURNING user_id, full_name, email, is_active;
 
 -- Maintenance Staff
+-- PURPOSE: To set a valid bcrypt password hash for the
+-- Maintenance Staff account so it can be used
+-- for login and role-based access testing.
+SELECT user_id, full_name, email, password_hash, is_active
+FROM users
+WHERE email = 'staff@mems.test';
+
+-- Update the Staff password hash
 UPDATE users
 SET password_hash = '$2b$10$w.pWg5vPeGZDGEFgYrijDeV3mTxFpkopi5fpbIvMhmbRzqcO8HNcq',
     updated_at = CURRENT_TIMESTAMP
 WHERE email = 'staff@mems.test'
 RETURNING user_id, full_name, email, is_active;
-
--- 
-SELECT
-    em.model_id,
-    em.category_id,
-    em.model_name,
-    em.manufacturer,
-    COUNT(e.equipment_id) AS equipment_count
-FROM equipment_models em
-LEFT JOIN equipment e
-    ON em.model_id = e.model_id
-WHERE em.model_id IN (5, 6, 7)
-GROUP BY
-    em.model_id,
-    em.category_id,
-    em.model_name,
-    em.manufacturer
-ORDER BY em.model_id;
-
-DELETE FROM equipment_models
-WHERE model_id IN (6, 7);
-
---
-SELECT indexname, indexdef
-FROM pg_indexes
-WHERE tablename = 'mining_sites';
-
---
-SELECT
-    s.site_id,
-    s.site_name,
-    COUNT(e.equipment_id) AS equipment_count
-FROM mining_sites s
-LEFT JOIN equipment e ON e.site_id = s.site_id
-GROUP BY s.site_id, s.site_name
-ORDER BY s.site_id;
